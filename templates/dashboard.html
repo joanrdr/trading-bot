@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - XAUUSD Bot{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+    <!-- Precio y Control Principal -->
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-1">XAU/USD Precio Actual</h6>
+                <div id="main-price" class="display-3 fw-bold text-warning mb-2">---</div>
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    <span id="rsi-badge" class="badge bg-secondary fs-6">RSI: --</span>
+                    <span id="phase-badge" class="badge bg-info fs-6">IDLE</span>
+                </div>
+                <button id="btn-toggle-trading" class="btn btn-lg w-100 fw-bold" onclick="toggleTrading()">
+                    <i class="bi bi-play-circle"></i> ACTIVAR BOT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estado del Motor -->
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-header border-secondary">
+                <i class="bi bi-cpu"></i> Motor de Estrategia
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Fase</span>
+                            <span id="stat-phase" class="stat-value text-info">IDLE</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Rango Bajista</span>
+                            <span id="stat-bearish-range" class="stat-value">0.00</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Minimo Fase</span>
+                            <span id="stat-minimum" class="stat-value">--</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Subida desde Min</span>
+                            <span id="stat-rise" class="stat-value">0.00</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Trades Hoy</span>
+                            <span id="stat-trades-today" class="stat-value">0</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <span class="stat-label">Ticks Recibidos</span>
+                            <span id="stat-ticks" class="stat-value">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conexiones -->
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-header border-secondary">
+                <i class="bi bi-plug"></i> Conexiones
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span>Datos: <span id="provider-name" class="text-muted">--</span></span>
+                        <span id="ws-status-detail" class="badge bg-danger">Desconectado</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span>MetaTrader 5</span>
+                        <span id="mt5-status" class="badge bg-secondary">Sin conexion</span>
+                    </div>
+                </div>
+                <hr class="border-secondary">
+                <div id="account-info">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Balance:</span>
+                        <span id="acc-balance" class="fw-bold">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Equity:</span>
+                        <span id="acc-equity">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Profit:</span>
+                        <span id="acc-profit">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trade Activo -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card bg-dark border-secondary" id="active-trade-card" style="display: none;">
+            <div class="card-header border-secondary bg-success bg-opacity-25">
+                <i class="bi bi-lightning-charge"></i> Trade Activo
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        <span class="text-muted">Entrada:</span><br>
+                        <span id="trade-entry" class="fw-bold fs-5">--</span>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="text-muted">Stop Loss:</span><br>
+                        <span id="trade-sl" class="fw-bold fs-5 text-danger">--</span>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="text-muted">TP1:</span><br>
+                        <span id="trade-tp1" class="fw-bold fs-5 text-success">--</span>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="text-muted">TP2:</span><br>
+                        <span id="trade-tp2" class="fw-bold fs-5 text-success">--</span>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="text-muted">TP3:</span><br>
+                        <span id="trade-tp3" class="fw-bold fs-5 text-success">--</span>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-center">
+                        <button class="btn btn-danger w-100" onclick="closeTrade()">
+                            <i class="bi bi-x-circle"></i> Cerrar Manual
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Config Activa en Dashboard -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card bg-dark border-secondary" id="dash-config-card">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-sliders2 text-warning"></i> Configuracion Activa</span>
+                <a href="/settings" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil"></i> Editar</a>
+            </div>
+            <div class="card-body py-2">
+                <div class="row g-2 small" id="dash-config-values">
+                    <div class="col-md-2 col-4">
+                        <span class="text-muted d-block">Bajada</span>
+                        <span id="dc-bearish" class="fw-bold config-val">--</span>
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <span class="text-muted d-block">Caida min</span>
+                        <span id="dc-drop" class="fw-bold config-val">--</span>
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <span class="text-muted d-block">Subida min</span>
+                        <span id="dc-rise" class="fw-bold config-val">--</span>
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <span class="text-muted d-block">Zona BUY</span>
+                        <span id="dc-zone" class="fw-bold config-val">--</span>
+                    </div>
+                    <div class="col-md-1 col-4">
+                        <span class="text-muted d-block">SL</span>
+                        <span id="dc-sl" class="fw-bold config-val text-danger">--</span>
+                    </div>
+                    <div class="col-md-1 col-4">
+                        <span class="text-muted d-block">TP RR</span>
+                        <span id="dc-tp" class="fw-bold config-val text-success">--</span>
+                    </div>
+                    <div class="col-md-1 col-4">
+                        <span class="text-muted d-block">Lote</span>
+                        <span id="dc-lot" class="fw-bold config-val">--</span>
+                    </div>
+                    <div class="col-md-1 col-4">
+                        <span class="text-muted d-block">Filtros</span>
+                        <span id="dc-filters" class="fw-bold config-val">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logs en Tiempo Real -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary d-flex justify-content-between">
+                <span><i class="bi bi-terminal"></i> Logs en Tiempo Real</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="clearLogs()">Limpiar</button>
+            </div>
+            <div class="card-body p-0">
+                <div id="live-logs" class="log-container">
+                    <div class="log-entry text-muted">Esperando eventos...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-clock-history"></i> Ultimos Trades
+            </div>
+            <div class="card-body p-0">
+                <div id="recent-trades" class="trade-list">
+                    <div class="text-muted p-3">Sin trades recientes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

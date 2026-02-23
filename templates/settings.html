@@ -1,0 +1,920 @@
+{% extends "base.html" %}
+{% block title %}Configuracion - XAUUSD Bot{% endblock %}
+
+{% block content %}
+<!-- Barra de estado en tiempo real -->
+<div id="realtime-bar" class="alert alert-dark border-secondary d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="fw-bold"><i class="bi bi-gear-wide-connected"></i> Configuracion en Tiempo Real</span>
+        <span id="sync-status" class="badge bg-success"><i class="bi bi-check-circle"></i> Sincronizado</span>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-muted small">Ultimo cambio: <span id="last-change-time">--</span></span>
+        <span class="text-muted small">|</span>
+        <span class="small">Precio actual: <span id="settings-price" class="text-warning fw-bold">---</span></span>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Fase 1: Movimiento Bajista -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-arrow-down-circle text-danger"></i> Fase 1: Movimiento Bajista
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Ventana de bajada (segundos)</label>
+                    <input type="number" class="form-control param-input" data-param="bearish_time_window"
+                           value="{{ params.bearish_time_window }}" min="10" step="10">
+                    <div class="form-text">Tiempo que se monitorea el movimiento bajista</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Caida minima requerida (puntos)</label>
+                    <input type="number" class="form-control param-input" data-param="bearish_min_drop_points"
+                           value="{{ params.bearish_min_drop_points }}" min="0.1" step="0.1">
+                </div>
+
+                <hr class="border-secondary">
+                <h6 class="text-muted">Confirmaciones Opcionales</h6>
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input param-input" type="checkbox" data-param="rsi_enabled"
+                           id="rsi_enabled" {{ 'checked' if params.rsi_enabled }}>
+                    <label class="form-check-label" for="rsi_enabled">RSI</label>
+                </div>
+                <div id="rsi-options" class="ms-4 mb-3 {{ '' if params.rsi_enabled else 'd-none' }}">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small">Periodo</label>
+                            <input type="number" class="form-control form-control-sm param-input"
+                                   data-param="rsi_period" value="{{ params.rsi_period }}" min="2" max="50">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Sobreventa</label>
+                            <input type="number" class="form-control form-control-sm param-input"
+                                   data-param="rsi_oversold" value="{{ params.rsi_oversold }}" min="1" max="50">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Sobrecompra</label>
+                            <input type="number" class="form-control form-control-sm param-input"
+                                   data-param="rsi_overbought" value="{{ params.rsi_overbought }}" min="50" max="99">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input param-input" type="checkbox" data-param="gap_detection_enabled"
+                           id="gap_enabled" {{ 'checked' if params.gap_detection_enabled }}>
+                    <label class="form-check-label" for="gap_enabled">Deteccion de Gap</label>
+                </div>
+                <div id="gap-options" class="ms-4 mb-3 {{ '' if params.gap_detection_enabled else 'd-none' }}">
+                    <label class="form-label small">Gap minimo (puntos)</label>
+                    <input type="number" class="form-control form-control-sm param-input"
+                           data-param="gap_min_size" value="{{ params.gap_min_size }}" min="0.1" step="0.1">
+                </div>
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input param-input" type="checkbox" data-param="liquidity_sweep_enabled"
+                           id="liquidity_enabled" {{ 'checked' if params.liquidity_sweep_enabled }}>
+                    <label class="form-check-label" for="liquidity_enabled">Barrido de Liquidez</label>
+                </div>
+                <div id="liquidity-options" class="ms-4 {{ '' if params.liquidity_sweep_enabled else 'd-none' }}">
+                    <label class="form-label small">Lookback (velas)</label>
+                    <input type="number" class="form-control form-control-sm param-input"
+                           data-param="liquidity_lookback" value="{{ params.liquidity_lookback }}" min="5" max="200">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fase 2: Confirmacion de Subida -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-arrow-up-circle text-success"></i> Fase 2: Confirmacion de Subida
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Subida minima requerida (puntos)</label>
+                    <input type="number" class="form-control param-input" data-param="min_rise_points"
+                           value="{{ params.min_rise_points }}" min="0.1" step="0.1">
+                    <div class="form-text">Subida desde el minimo para confirmar reversal</div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Zona BUY inferior (puntos)</label>
+                        <input type="number" class="form-control param-input" data-param="buy_zone_lower"
+                               value="{{ params.buy_zone_lower }}" min="0.1" step="0.1">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Zona BUY superior (puntos)</label>
+                        <input type="number" class="form-control param-input" data-param="buy_zone_upper"
+                               value="{{ params.buy_zone_upper }}" min="0.1" step="0.1">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tiempo de confirmacion (segundos)</label>
+                    <input type="number" class="form-control param-input" data-param="confirmation_time"
+                           value="{{ params.confirmation_time }}" min="1" step="1">
+                    <div class="form-text">Tiempo que el precio debe mantenerse en zona de compra</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stop Loss -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-shield-x text-danger"></i> Stop Loss
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Tipo de Stop Loss</label>
+                    <select class="form-select param-input" data-param="sl_type">
+                        <option value="exact" {{ 'selected' if params.sl_type == 'exact' }}>Exacto al minimo</option>
+                        <option value="margin" {{ 'selected' if params.sl_type == 'margin' }}>Con margen adicional</option>
+                        <option value="range" {{ 'selected' if params.sl_type == 'range' }}>Rango</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Margen adicional (puntos)</label>
+                    <input type="number" class="form-control param-input" data-param="sl_margin"
+                           value="{{ params.sl_margin }}" min="0" step="0.1">
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">SL Minimo (puntos)</label>
+                        <input type="number" class="form-control param-input" data-param="sl_min"
+                               value="{{ params.sl_min }}" min="0.1" step="0.1">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">SL Maximo (puntos)</label>
+                        <input type="number" class="form-control param-input" data-param="sl_max"
+                               value="{{ params.sl_max }}" min="0.5" step="0.5">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Take Profit -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-trophy text-success"></i> Take Profit
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Tipo de Take Profit</label>
+                    <select class="form-select param-input" data-param="tp_type" id="tp-type-select">
+                        <option value="rr" {{ 'selected' if params.tp_type == 'rr' }}>Ratio Riesgo:Beneficio</option>
+                        <option value="candle_body" {{ 'selected' if params.tp_type == 'candle_body' }}>Cuerpo de Vela Previa</option>
+                        <option value="mixed" {{ 'selected' if params.tp_type == 'mixed' }}>Mixto (RR + Vela)</option>
+                    </select>
+                </div>
+
+                <div id="rr-options">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label">TP1 (RR)</label>
+                            <input type="number" class="form-control param-input" data-param="tp1_rr"
+                                   value="{{ params.tp1_rr }}" min="0.5" step="0.5">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">TP2 (RR)</label>
+                            <input type="number" class="form-control param-input" data-param="tp2_rr"
+                                   value="{{ params.tp2_rr }}" min="0.5" step="0.5">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">TP3 (RR)</label>
+                            <input type="number" class="form-control param-input" data-param="tp3_rr"
+                                   value="{{ params.tp3_rr }}" min="0.5" step="0.5">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input param-input" type="checkbox" data-param="candle_body_tp_enabled"
+                           id="candle_tp" {{ 'checked' if params.candle_body_tp_enabled }}>
+                    <label class="form-check-label" for="candle_tp">TP por cuerpo de vela previa</label>
+                </div>
+
+                <hr class="border-secondary">
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input param-input" type="checkbox" data-param="partial_close_enabled"
+                           id="partial_close" {{ 'checked' if params.partial_close_enabled }}>
+                    <label class="form-check-label" for="partial_close">Cierre parcial</label>
+                </div>
+                <div id="partial-options" class="{{ '' if params.partial_close_enabled else 'd-none' }}">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small">% Cierre en TP1</label>
+                            <input type="number" class="form-control form-control-sm param-input"
+                                   data-param="partial_close_pct_tp1" value="{{ params.partial_close_pct_tp1 }}"
+                                   min="10" max="90" step="5">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">% Cierre en TP2</label>
+                            <input type="number" class="form-control form-control-sm param-input"
+                                   data-param="partial_close_pct_tp2" value="{{ params.partial_close_pct_tp2 }}"
+                                   min="10" max="90" step="5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- General -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-sliders"></i> General
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Tamaño de lote</label>
+                    <input type="number" class="form-control param-input" data-param="lot_size"
+                           value="{{ params.lot_size }}" min="0.01" step="0.01">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Max trades por dia</label>
+                    <input type="number" class="form-control param-input" data-param="max_trades_day"
+                           value="{{ params.max_trades_day }}" min="1" max="50">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fuente de Datos - Proveedor Selector -->
+    <div class="col-12">
+        <div class="card bg-dark border-info">
+            <div class="card-header border-info d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-broadcast text-info"></i> Fuente de Datos en Tiempo Real</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Proveedor activo:</span>
+                    <span id="active-provider-badge" class="badge bg-secondary">Ninguno</span>
+                    <button class="btn btn-sm btn-outline-danger" onclick="disconnectProvider()" title="Desconectar">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- TwelveData -->
+                    <div class="col-lg-6">
+                        <div class="card bg-dark border-secondary" id="card-twelvedata">
+                            <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold"><i class="bi bi-graph-up text-primary"></i> TwelveData</span>
+                                <span id="td-status" class="badge bg-secondary small">Off</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">API Key</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" class="form-control" id="td-api-key"
+                                               placeholder="API key de TwelveData">
+                                        <button class="btn btn-outline-secondary" type="button"
+                                                onclick="toggleVisibility('td-api-key', 'td-eye')">
+                                            <i class="bi bi-eye" id="td-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text small">
+                                        <a href="https://twelvedata.com/pricing" target="_blank" class="text-warning">twelvedata.com</a>
+                                        | Free: 8 req/min
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">Simbolo</label>
+                                    <input type="text" class="form-control form-control-sm" id="td-symbol" value="XAU/USD">
+                                </div>
+                                <button class="btn btn-primary btn-sm w-100" onclick="connectTwelveData()">
+                                    <i class="bi bi-plug"></i> Activar TwelveData
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FCS API -->
+                    <div class="col-lg-6">
+                        <div class="card bg-dark border-secondary" id="card-fcsapi">
+                            <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold"><i class="bi bi-lightning-charge text-warning"></i> FCS API</span>
+                                <span id="fcs-status" class="badge bg-secondary small">Off</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">API Key</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" class="form-control" id="fcs-api-key"
+                                               placeholder="API key de FCS API">
+                                        <button class="btn btn-outline-secondary" type="button"
+                                                onclick="toggleVisibility('fcs-api-key', 'fcs-eye')">
+                                            <i class="bi bi-eye" id="fcs-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text small">
+                                        <a href="https://fcsapi.com" target="_blank" class="text-warning">fcsapi.com</a>
+                                        | WebSocket real-time
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">Simbolo</label>
+                                    <input type="text" class="form-control form-control-sm" id="fcs-symbol" value="FX:XAUUSD">
+                                </div>
+                                <button class="btn btn-warning btn-sm w-100 text-dark fw-bold" onclick="connectFCSAPI()">
+                                    <i class="bi bi-plug"></i> Activar FCS API
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Proxy Inteligente -->
+                    <div class="col-12">
+                        <div class="card bg-dark border-secondary" id="card-proxy">
+                            <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold"><i class="bi bi-shield-check text-success"></i> Proxy Inteligente <span class="badge bg-success ms-1">Sin API Key</span></span>
+                                <span id="proxy-status" class="badge bg-secondary small">Off</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row align-items-end g-2">
+                                    <div class="col-md-8">
+                                        <p class="text-muted small mb-2">
+                                            Obtiene precios de oro en tiempo real desde fuentes web gratuitas (Yahoo Finance).
+                                            <strong class="text-success">No requiere API key</strong>, actualiza cada 2s con fallback automatico.
+                                        </p>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">Intervalo (seg)</label>
+                                        <input type="number" class="form-control form-control-sm" id="proxy-interval" value="2" min="1" max="30">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button class="btn btn-success btn-sm w-100 fw-bold" onclick="connectProxy()">
+                                            <i class="bi bi-shield-check"></i> Activar Proxy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conexion MetaTrader 5 -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <i class="bi bi-display text-success"></i> Conexion MetaTrader 5
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Servidor</label>
+                    <input type="text" class="form-control" id="mt5-server" placeholder="ej: MetaQuotes-Demo">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Login (numero de cuenta)</label>
+                    <input type="number" class="form-control" id="mt5-login" placeholder="ej: 12345678">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="mt5-password" placeholder="Tu password MT5">
+                        <button class="btn btn-outline-secondary" type="button" onclick="toggleMt5PasswordVisibility()">
+                            <i class="bi bi-eye" id="mt5-eye-icon"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Ruta del terminal (Windows)</label>
+                    <input type="text" class="form-control" id="mt5-path"
+                           placeholder="C:/Program Files/MetaTrader 5/terminal64.exe">
+                </div>
+                <button class="btn btn-success w-100" onclick="connectMT5()">
+                    <i class="bi bi-plug"></i> Conectar MT5
+                </button>
+                <div class="mt-2">
+                    <span class="text-muted small">Estado: </span>
+                    <span id="mt5-conn-status" class="badge bg-secondary">Sin conexion</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen de Config Activa (vista rapida) -->
+    <div class="col-lg-6">
+        <div class="card bg-dark border-warning" id="config-summary-card">
+            <div class="card-header border-warning bg-warning bg-opacity-10">
+                <i class="bi bi-lightning-charge text-warning"></i> Configuracion Activa en el Motor
+            </div>
+            <div class="card-body" id="config-summary">
+                <div class="row g-2 small">
+                    <div class="col-6">
+                        <span class="text-muted">Bajada:</span>
+                        <span id="sum-bearish" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Caida min:</span>
+                        <span id="sum-drop" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Subida min:</span>
+                        <span id="sum-rise" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Zona BUY:</span>
+                        <span id="sum-zone" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">SL tipo:</span>
+                        <span id="sum-sl" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">TP tipo:</span>
+                        <span id="sum-tp" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">RR:</span>
+                        <span id="sum-rr" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Lote:</span>
+                        <span id="sum-lot" class="fw-bold ms-1">--</span>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <span class="text-muted">Filtros:</span>
+                        <span id="sum-filters" class="ms-1">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notificacion flotante -->
+<div id="save-notification" class="position-fixed bottom-0 start-50 translate-middle-x mb-3" style="z-index: 1050; display: none;">
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-0 shadow-lg py-2 px-3">
+        <div class="spinner-border spinner-border-sm text-success" role="status" id="save-spinner" style="display: none;"></div>
+        <i class="bi bi-check-circle-fill" id="save-check"></i>
+        <span id="save-text">Guardado</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // ─── Auto-save con debounce ───
+    let saveTimer = null;
+    let pendingChanges = {};
+    let changeCount = 0;
+
+    function debounce(fn, delay) {
+        return function(...args) {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+    function onParamChange(input) {
+        const key = input.dataset.param;
+        let value;
+
+        if (input.type === 'checkbox') {
+            value = input.checked;
+        } else if (input.type === 'number') {
+            value = parseFloat(input.value);
+            if (isNaN(value)) return; // no guardar si esta vacio
+        } else {
+            value = input.value;
+        }
+
+        pendingChanges[key] = value;
+
+        // Feedback visual: borde dorado pulsando
+        input.classList.add('param-changed');
+        showSaving();
+
+        debouncedSave();
+    }
+
+    const debouncedSave = debounce(function() {
+        if (Object.keys(pendingChanges).length === 0) return;
+
+        const toSave = { ...pendingChanges };
+        pendingChanges = {};
+
+        fetch('/api/params', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(toSave),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showSaved(Object.keys(toSave));
+                updateConfigSummary(data.params);
+            }
+        })
+        .catch(err => {
+            showSaveError();
+            console.error('Error guardando:', err);
+        });
+    }, 400); // 400ms de espera tras el ultimo cambio
+
+    // ─── Registrar listeners en todos los inputs ───
+    document.querySelectorAll('.param-input').forEach(input => {
+        if (input.type === 'checkbox') {
+            input.addEventListener('change', () => onParamChange(input));
+        } else if (input.tagName === 'SELECT') {
+            input.addEventListener('change', () => onParamChange(input));
+        } else {
+            // Para inputs numericos: guardar al cambiar y al escribir
+            input.addEventListener('input', () => onParamChange(input));
+            input.addEventListener('change', () => onParamChange(input));
+        }
+    });
+
+    // ─── Toggle visibility de sub-opciones ───
+    document.getElementById('rsi_enabled').addEventListener('change', function() {
+        document.getElementById('rsi-options').classList.toggle('d-none', !this.checked);
+    });
+    document.getElementById('gap_enabled').addEventListener('change', function() {
+        document.getElementById('gap-options').classList.toggle('d-none', !this.checked);
+    });
+    document.getElementById('liquidity_enabled').addEventListener('change', function() {
+        document.getElementById('liquidity-options').classList.toggle('d-none', !this.checked);
+    });
+    document.getElementById('partial_close').addEventListener('change', function() {
+        document.getElementById('partial-options').classList.toggle('d-none', !this.checked);
+    });
+
+    // ─── Feedback visual ───
+    function showSaving() {
+        const notif = document.getElementById('save-notification');
+        const spinner = document.getElementById('save-spinner');
+        const check = document.getElementById('save-check');
+        const text = document.getElementById('save-text');
+        const syncBadge = document.getElementById('sync-status');
+
+        notif.style.display = 'block';
+        spinner.style.display = 'inline-block';
+        check.style.display = 'none';
+        text.textContent = 'Guardando...';
+
+        syncBadge.className = 'badge bg-warning';
+        syncBadge.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Sincronizando...';
+    }
+
+    function showSaved(keys) {
+        const notif = document.getElementById('save-notification');
+        const spinner = document.getElementById('save-spinner');
+        const check = document.getElementById('save-check');
+        const text = document.getElementById('save-text');
+        const syncBadge = document.getElementById('sync-status');
+        const lastTime = document.getElementById('last-change-time');
+
+        spinner.style.display = 'none';
+        check.style.display = 'inline-block';
+        text.textContent = `Aplicado al motor: ${keys.join(', ')}`;
+
+        syncBadge.className = 'badge bg-success';
+        syncBadge.innerHTML = '<i class="bi bi-check-circle"></i> Sincronizado';
+
+        lastTime.textContent = new Date().toLocaleTimeString();
+
+        // Quitar borde dorado de los inputs guardados
+        keys.forEach(key => {
+            const el = document.querySelector(`[data-param="${key}"]`);
+            if (el) {
+                el.classList.remove('param-changed');
+                el.classList.add('param-saved');
+                setTimeout(() => el.classList.remove('param-saved'), 1500);
+            }
+        });
+
+        // Ocultar notificacion despues de 3s
+        setTimeout(() => {
+            notif.style.display = 'none';
+        }, 3000);
+    }
+
+    function showSaveError() {
+        const notif = document.getElementById('save-notification');
+        const spinner = document.getElementById('save-spinner');
+        const check = document.getElementById('save-check');
+        const text = document.getElementById('save-text');
+        const syncBadge = document.getElementById('sync-status');
+
+        spinner.style.display = 'none';
+        check.style.display = 'inline-block';
+        text.textContent = 'Error al guardar';
+        notif.querySelector('.alert').classList.replace('alert-success', 'alert-danger');
+
+        syncBadge.className = 'badge bg-danger';
+        syncBadge.innerHTML = '<i class="bi bi-exclamation-circle"></i> Error';
+
+        setTimeout(() => {
+            notif.style.display = 'none';
+            notif.querySelector('.alert').classList.replace('alert-danger', 'alert-success');
+        }, 4000);
+    }
+
+    // ─── Resumen de config activa ───
+    function updateConfigSummary(params) {
+        setText('sum-bearish', params.bearish_time_window + 's');
+        setText('sum-drop', params.bearish_min_drop_points + ' pts');
+        setText('sum-rise', params.min_rise_points + ' pts');
+        setText('sum-zone', params.buy_zone_lower + ' - ' + params.buy_zone_upper + ' pts');
+        setText('sum-sl', params.sl_type);
+        setText('sum-tp', params.tp_type);
+        setText('sum-rr', params.tp1_rr + ':1 / ' + params.tp2_rr + ':1 / ' + params.tp3_rr + ':1');
+        setText('sum-lot', params.lot_size);
+
+        // Filtros activos
+        let filters = [];
+        if (params.rsi_enabled) filters.push('<span class="badge bg-info">RSI ' + params.rsi_period + '</span>');
+        if (params.gap_detection_enabled) filters.push('<span class="badge bg-info">Gap</span>');
+        if (params.liquidity_sweep_enabled) filters.push('<span class="badge bg-info">Liquidez</span>');
+        if (params.partial_close_enabled) filters.push('<span class="badge bg-warning">Parcial</span>');
+        if (params.candle_body_tp_enabled) filters.push('<span class="badge bg-success">Vela TP</span>');
+        if (filters.length === 0) filters.push('<span class="badge bg-secondary">Ninguno</span>');
+        document.getElementById('sum-filters').innerHTML = filters.join(' ');
+
+        // Flash en el card de resumen
+        const card = document.getElementById('config-summary-card');
+        card.classList.add('config-flash');
+        setTimeout(() => card.classList.remove('config-flash'), 1000);
+    }
+
+    function setText(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    // ─── Escuchar precio en tiempo real ───
+    socket.on('price_update', function(data) {
+        const el = document.getElementById('settings-price');
+        if (el) el.textContent = parseFloat(data.price).toFixed(2);
+    });
+
+    // ─── Escuchar cambios de config desde OTRA pestaña ───
+    socket.on('params_updated', function(params) {
+        // Actualizar valores de los inputs si otro usuario/pestaña cambio algo
+        document.querySelectorAll('.param-input').forEach(input => {
+            const key = input.dataset.param;
+            if (key in params) {
+                if (input.type === 'checkbox') {
+                    input.checked = !!params[key];
+                } else if (input.tagName === 'SELECT') {
+                    input.value = params[key];
+                } else {
+                    input.value = params[key];
+                }
+                // Flash
+                input.classList.add('param-remote-update');
+                setTimeout(() => input.classList.remove('param-remote-update'), 1500);
+            }
+        });
+        updateConfigSummary(params);
+    });
+
+    // ─── Carga inicial del resumen ───
+    fetch('/api/params')
+    .then(res => res.json())
+    .then(params => updateConfigSummary(params));
+
+    // ─── Toggle password visibility ───
+    function toggleVisibility(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye';
+        }
+    }
+
+    function toggleMt5PasswordVisibility() {
+        toggleVisibility('mt5-password', 'mt5-eye-icon');
+    }
+
+    // ─── Data Provider Functions ───
+    function setProviderUI(provider) {
+        const badge = document.getElementById('active-provider-badge');
+        const tdStatus = document.getElementById('td-status');
+        const fcsStatus = document.getElementById('fcs-status');
+        const proxyStatus = document.getElementById('proxy-status');
+        const tdCard = document.getElementById('card-twelvedata');
+        const fcsCard = document.getElementById('card-fcsapi');
+        const proxyCard = document.getElementById('card-proxy');
+
+        // Reset all
+        tdStatus.className = 'badge bg-secondary small';
+        tdStatus.textContent = 'Off';
+        fcsStatus.className = 'badge bg-secondary small';
+        fcsStatus.textContent = 'Off';
+        proxyStatus.className = 'badge bg-secondary small';
+        proxyStatus.textContent = 'Off';
+        tdCard.className = 'card bg-dark border-secondary';
+        fcsCard.className = 'card bg-dark border-secondary';
+        proxyCard.className = 'card bg-dark border-secondary';
+
+        if (provider === 'twelvedata') {
+            badge.className = 'badge bg-primary';
+            badge.textContent = 'TwelveData';
+            tdStatus.className = 'badge bg-success small';
+            tdStatus.textContent = 'Activo';
+            tdCard.className = 'card bg-dark border-primary';
+        } else if (provider === 'fcsapi') {
+            badge.className = 'badge bg-warning text-dark';
+            badge.textContent = 'FCS API';
+            fcsStatus.className = 'badge bg-success small';
+            fcsStatus.textContent = 'Activo';
+            fcsCard.className = 'card bg-dark border-warning';
+        } else if (provider === 'proxy') {
+            badge.className = 'badge bg-success';
+            badge.textContent = 'Proxy Inteligente';
+            proxyStatus.className = 'badge bg-success small';
+            proxyStatus.textContent = 'Activo';
+            proxyCard.className = 'card bg-dark border-success';
+        } else {
+            badge.className = 'badge bg-secondary';
+            badge.textContent = 'Ninguno';
+        }
+    }
+
+    function connectTwelveData() {
+        const apiKey = document.getElementById('td-api-key').value.trim();
+        const symbol = document.getElementById('td-symbol').value.trim();
+        if (!apiKey) { alert('Introduce tu API key de TwelveData'); return; }
+
+        const tdStatus = document.getElementById('td-status');
+        tdStatus.className = 'badge bg-warning small';
+        tdStatus.textContent = 'Conectando...';
+
+        fetch('/api/connect_ws', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: apiKey, symbol: symbol }),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                setProviderUI('twelvedata');
+            } else {
+                tdStatus.className = 'badge bg-danger small';
+                tdStatus.textContent = 'Error';
+                alert('Error: ' + (data.error || 'desconocido'));
+            }
+        })
+        .catch(() => {
+            tdStatus.className = 'badge bg-danger small';
+            tdStatus.textContent = 'Error';
+        });
+    }
+
+    function connectFCSAPI() {
+        const apiKey = document.getElementById('fcs-api-key').value.trim();
+        const symbol = document.getElementById('fcs-symbol').value.trim();
+        if (!apiKey) { alert('Introduce tu API key de FCS API'); return; }
+
+        const fcsStatus = document.getElementById('fcs-status');
+        fcsStatus.className = 'badge bg-warning small';
+        fcsStatus.textContent = 'Conectando...';
+
+        fetch('/api/connect_fcs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: apiKey, symbol: symbol }),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                setProviderUI('fcsapi');
+            } else {
+                fcsStatus.className = 'badge bg-danger small';
+                fcsStatus.textContent = 'Error';
+                alert('Error: ' + (data.error || 'desconocido'));
+            }
+        })
+        .catch(() => {
+            fcsStatus.className = 'badge bg-danger small';
+            fcsStatus.textContent = 'Error';
+        });
+    }
+
+    function connectProxy() {
+        const interval = parseInt(document.getElementById('proxy-interval').value) || 2;
+        const proxyStatus = document.getElementById('proxy-status');
+        proxyStatus.className = 'badge bg-warning small';
+        proxyStatus.textContent = 'Conectando...';
+
+        fetch('/api/connect_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ interval: interval }),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                setProviderUI('proxy');
+            } else {
+                proxyStatus.className = 'badge bg-danger small';
+                proxyStatus.textContent = 'Error';
+            }
+        })
+        .catch(() => {
+            proxyStatus.className = 'badge bg-danger small';
+            proxyStatus.textContent = 'Error';
+        });
+    }
+
+    function disconnectProvider() {
+        fetch('/api/disconnect_ws', { method: 'POST' })
+        .then(res => res.json())
+        .then(() => setProviderUI(null));
+    }
+
+    function connectMT5() {
+        const server = document.getElementById('mt5-server').value.trim();
+        const login = document.getElementById('mt5-login').value.trim();
+        const password = document.getElementById('mt5-password').value.trim();
+        const path = document.getElementById('mt5-path').value.trim();
+
+        const statusEl = document.getElementById('mt5-conn-status');
+        statusEl.className = 'badge bg-warning';
+        statusEl.textContent = 'Conectando...';
+
+        fetch('/api/connect_mt5', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ server, login, password, path }),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                if (data.simulation) {
+                    statusEl.className = 'badge bg-secondary';
+                    statusEl.textContent = 'Sin MT5 (instalar en Windows)';
+                } else {
+                    statusEl.className = 'badge bg-success';
+                    statusEl.textContent = 'Conectado REAL';
+                }
+            } else {
+                statusEl.className = 'badge bg-danger';
+                statusEl.textContent = 'Error: ' + (data.error || 'desconocido');
+            }
+        })
+        .catch(err => {
+            statusEl.className = 'badge bg-danger';
+            statusEl.textContent = 'Error de red';
+        });
+    }
+
+    // ─── Cargar estado de conexiones al iniciar ───
+    fetch('/api/status')
+    .then(res => res.json())
+    .then(data => {
+        // Proveedor activo
+        if (data.websocket) {
+            const provider = data.websocket.active_provider;
+            if (data.websocket.connected && provider) {
+                setProviderUI(provider);
+            }
+        }
+        // MT5
+        const mt5Status = document.getElementById('mt5-conn-status');
+        if (data.mt5) {
+            if (data.mt5.connected && !data.mt5.simulation_mode) {
+                mt5Status.className = 'badge bg-success';
+                mt5Status.textContent = 'Conectado REAL';
+            } else if (data.mt5.simulation_mode) {
+                mt5Status.className = 'badge bg-secondary';
+                mt5Status.textContent = 'Sin MT5 (instalar en Windows)';
+            } else {
+                mt5Status.className = 'badge bg-danger';
+                mt5Status.textContent = 'Desconectado';
+            }
+        }
+    });
+
+    // Actualizar estado del WS en tiempo real
+    socket.on('ws_status', function(data) {
+        if (data.connected && data.provider) {
+            setProviderUI(data.provider);
+        } else if (!data.connected) {
+            setProviderUI(null);
+        }
+    });
+
+    socket.on('provider_changed', function(data) {
+        setProviderUI(data.provider);
+    });
+</script>
+{% endblock %}

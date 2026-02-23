@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Logs - XAUUSD Bot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-terminal"></i> Logs del Sistema</h4>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" onclick="refreshLogs()">
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+        </button>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-body p-0">
+        <div class="log-container" style="max-height: 70vh;">
+            {% for log in logs %}
+            <div class="log-entry">
+                <span class="text-muted small">{{ log.created_at.strftime('%d/%m %H:%M:%S') }}</span>
+                <span class="badge {{ 'bg-info' if log.level == 'INFO' else 'bg-warning' if log.level == 'STRATEGY' else 'bg-success' if log.level == 'TRADE' else 'bg-danger' if log.level == 'ERROR' else 'bg-secondary' }} ms-2">
+                    {{ log.level }}
+                </span>
+                <span class="ms-2">{{ log.message }}</span>
+            </div>
+            {% endfor %}
+            {% if not logs %}
+            <div class="text-muted p-3 text-center">No hay logs registrados</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function refreshLogs() {
+        location.reload();
+    }
+
+    // Auto-append de logs en tiempo real
+    socket.on('bot_log', function(data) {
+        const container = document.querySelector('.log-container');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+            <span class="text-muted small">${new Date(data.time).toLocaleTimeString()}</span>
+            <span class="badge bg-info ms-2">LIVE</span>
+            <span class="ms-2">${data.message}</span>
+        `;
+        container.insertBefore(entry, container.firstChild);
+    });
+</script>
+{% endblock %}

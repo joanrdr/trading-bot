@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Trades - XAUUSD Bot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-list-check"></i> Historial de Trades</h4>
+    <div class="d-flex gap-2">
+        <span class="badge bg-success fs-6" id="total-profit">P/L: $0.00</span>
+        <span class="badge bg-secondary fs-6" id="total-trades">Total: {{ trades|length }}</span>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr class="border-secondary">
+                        <th>#</th>
+                        <th>Simbolo</th>
+                        <th>Direccion</th>
+                        <th>Entrada</th>
+                        <th>SL</th>
+                        <th>TP1</th>
+                        <th>Cierre</th>
+                        <th>P/L</th>
+                        <th>Razon</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in trades %}
+                    <tr>
+                        <td>{{ trade.id }}</td>
+                        <td>{{ trade.symbol }}</td>
+                        <td>
+                            <span class="badge bg-success">{{ trade.direction }}</span>
+                        </td>
+                        <td class="fw-bold">{{ "%.2f"|format(trade.entry_price) }}</td>
+                        <td class="text-danger">{{ "%.2f"|format(trade.sl_price) if trade.sl_price else '--' }}</td>
+                        <td class="text-success">{{ "%.2f"|format(trade.tp1_price) if trade.tp1_price else '--' }}</td>
+                        <td>{{ "%.2f"|format(trade.close_price) if trade.close_price else '--' }}</td>
+                        <td class="{{ 'text-success' if trade.profit and trade.profit > 0 else 'text-danger' if trade.profit and trade.profit < 0 else '' }}">
+                            {{ "%+.2f"|format(trade.profit) if trade.profit else '--' }}
+                        </td>
+                        <td>
+                            {% if trade.close_reason %}
+                                <span class="badge {{ 'bg-success' if 'TP' in trade.close_reason else 'bg-danger' if trade.close_reason == 'SL' else 'bg-warning' }}">
+                                    {{ trade.close_reason }}
+                                </span>
+                            {% else %}
+                                --
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ 'bg-primary' if trade.status == 'OPEN' else 'bg-secondary' }}">
+                                {{ trade.status }}
+                            </span>
+                        </td>
+                        <td class="small">{{ trade.opened_at.strftime('%d/%m %H:%M') if trade.opened_at else '--' }}</td>
+                        <td>
+                            {% if trade.status == 'OPEN' %}
+                            <button class="btn btn-sm btn-outline-danger" onclick="closeTrade({{ trade.id }})">
+                                <i class="bi bi-x-circle"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not trades %}
+                    <tr>
+                        <td colspan="12" class="text-center text-muted py-4">No hay trades registrados</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function closeTrade(tradeId) {
+        if (!confirm('Cerrar este trade manualmente?')) return;
+        fetch('/api/close_trade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trade_id: tradeId }),
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) location.reload();
+        });
+    }
+
+    // Calcular P/L total
+    let totalProfit = 0;
+    document.querySelectorAll('tbody tr').forEach(row => {
+        const plCell = row.cells[7];
+        if (plCell && plCell.textContent.trim() !== '--') {
+            totalProfit += parseFloat(plCell.textContent);
+        }
+    });
+    document.getElementById('total-profit').textContent = `P/L: $${totalProfit.toFixed(2)}`;
+</script>
+{% endblock %}

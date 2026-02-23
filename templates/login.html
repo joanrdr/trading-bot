@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - XAUUSD Bot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="d-flex align-items-center justify-content-center min-vh-100">
+    <div class="login-container">
+        <div class="card bg-dark border-secondary" style="width: 400px;">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <i class="bi bi-graph-up-arrow text-warning" style="font-size: 3rem;"></i>
+                    <h2 class="mt-2 fw-bold">XAUUSD Bot</h2>
+                    <p class="text-muted">Sistema de Trading Automatizado</p>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} py-2" role="alert">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control" id="username" name="username"
+                                   placeholder="admin" required autofocus>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   placeholder="••••••" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 fw-bold">
+                        <i class="bi bi-box-arrow-in-right"></i> Iniciar Sesion
+                    </button>
+                </form>
+
+                <div class="text-center mt-4" style="opacity: 0.35; font-size: 0.7rem; letter-spacing: 0.5px;">
+                    Developed by Joan Rodriguez
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Footer -->
+    <div class="dev-footer">
+        <span>Developed by Joan Rodriguez</span>
+        <span class="dev-dot"></span>
+        <span>XAUUSD Trading System</span>
+    </div>
+</body>
+</html>

@@ -1,0 +1,455 @@
+/* ─── XAUUSD Trading Bot - Dark Theme ─── */
+
+:root {
+    --gold: #f0b90b;
+    --gold-dark: #c89a09;
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-card: #1c2128;
+    --border-color: #30363d;
+    --text-primary: #e6edf3;
+    --text-muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ─── Navbar ─── */
+.navbar {
+    background-color: var(--bg-secondary) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.navbar-brand {
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+}
+
+/* ─── Cards ─── */
+.card {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+    border-radius: 8px;
+}
+
+.card-header {
+    background-color: rgba(255, 255, 255, 0.03) !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+/* ─── Stat Boxes ─── */
+.stat-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 12px;
+    text-align: center;
+}
+
+.stat-label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+/* ─── Price Display ─── */
+#main-price {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 0 20px rgba(240, 185, 11, 0.3);
+}
+
+/* ─── Toggle Button ─── */
+#btn-toggle-trading {
+    transition: all 0.3s ease;
+}
+
+#btn-toggle-trading.active {
+    background-color: var(--red);
+    border-color: var(--red);
+}
+
+#btn-toggle-trading.inactive {
+    background-color: var(--green);
+    border-color: var(--green);
+}
+
+/* ─── Log Container ─── */
+.log-container {
+    max-height: 350px;
+    overflow-y: auto;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.8rem;
+}
+
+.log-entry {
+    padding: 6px 12px;
+    border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+    transition: background 0.15s;
+}
+
+.log-entry:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* ─── Trade List ─── */
+.trade-list {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.trade-item {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.trade-item:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* ─── Tables ─── */
+.table-dark {
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--border-color);
+}
+
+.table-dark th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* ─── Forms ─── */
+.form-control,
+.form-select {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--bg-secondary);
+    border-color: var(--gold);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 0.2rem rgba(240, 185, 11, 0.15);
+}
+
+.form-check-input:checked {
+    background-color: var(--gold);
+    border-color: var(--gold);
+}
+
+.form-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.form-text {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* ─── Badges ─── */
+.badge {
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+/* ─── Login ─── */
+.login-container .card {
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* ─── Phase Colors ─── */
+.phase-idle { color: var(--text-muted); }
+.phase-bearish { color: var(--red); }
+.phase-bullish { color: var(--green); }
+.phase-ready { color: var(--gold); }
+.phase-trade { color: var(--blue); }
+
+/* ─── Pulse Animation ─── */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+/* ─── Real-time Config Feedback ─── */
+.param-changed {
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 0 0.15rem rgba(240, 185, 11, 0.3) !important;
+    transition: all 0.2s ease;
+}
+
+.param-saved {
+    border-color: var(--green) !important;
+    box-shadow: 0 0 0 0.15rem rgba(63, 185, 80, 0.3) !important;
+    transition: all 0.3s ease;
+}
+
+.param-remote-update {
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 0.15rem rgba(88, 166, 255, 0.4) !important;
+    animation: remote-pulse 1s ease;
+}
+
+@keyframes remote-pulse {
+    0% { background-color: rgba(88, 166, 255, 0.15); }
+    100% { background-color: var(--bg-secondary); }
+}
+
+.config-flash {
+    animation: config-flash-anim 1s ease;
+}
+
+@keyframes config-flash-anim {
+    0% { border-color: var(--gold) !important; box-shadow: 0 0 15px rgba(240, 185, 11, 0.3); }
+    100% { border-color: var(--border-color) !important; box-shadow: none; }
+}
+
+.config-val {
+    transition: color 0.3s ease;
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+/* ─── Developer Footer ─── */
+.dev-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 6px 0;
+    font-size: 0.7rem;
+    color: rgba(139, 148, 158, 0.5);
+    letter-spacing: 0.8px;
+    pointer-events: none;
+    z-index: 999;
+    background: linear-gradient(transparent, rgba(13, 17, 23, 0.9));
+}
+
+.dev-footer span {
+    pointer-events: auto;
+    transition: color 0.3s ease;
+}
+
+.dev-footer span:hover {
+    color: var(--gold);
+}
+
+.dev-footer .dev-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    background: var(--gold);
+    border-radius: 50%;
+    margin: 0 6px;
+    vertical-align: middle;
+    opacity: 0.6;
+}
+
+/* ─── Onboarding Overlay ─── */
+.onboarding-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: onb-fade-in 0.4s ease;
+}
+
+@keyframes onb-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.onboarding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    width: 560px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(240, 185, 11, 0.08);
+    animation: onb-slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes onb-slide-up {
+    from { opacity: 0; transform: translateY(40px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.onboarding-header {
+    padding: 32px 32px 0;
+    text-align: center;
+}
+
+.onboarding-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 16px;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.onboarding-body {
+    padding: 20px 32px 24px;
+}
+
+.onboarding-footer {
+    padding: 0 32px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Progress dots */
+.onb-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.onb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.onb-dot.active {
+    background: var(--gold);
+    width: 24px;
+    border-radius: 4px;
+}
+
+.onb-dot.done {
+    background: var(--green);
+}
+
+/* Step content transition */
+.onb-step {
+    animation: onb-step-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes onb-step-in {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.onb-feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.onb-feature-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.onb-feature-list li:last-child {
+    border-bottom: none;
+}
+
+.onb-feature-list i {
+    font-size: 1rem;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+    #main-price {
+        font-size: 2rem;
+    }
+
+    .stat-value {
+        font-size: 0.9rem;
+    }
+
+    .onboarding-card {
+        border-radius: 12px;
+    }
+
+    .onboarding-header {
+        padding: 24px 20px 0;
+    }
+
+    .onboarding-body {
+        padding: 16px 20px 20px;
+    }
+
+    .onboarding-footer {
+        padding: 0 20px 20px;
+    }
+
+    body {
+        padding-bottom: 30px;
+    }
+}
